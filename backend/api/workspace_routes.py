@@ -34,6 +34,7 @@ from backend.models import (
     UserSession,
     Video,
     VideoSeries,
+    WorkerHeartbeat,
     Workspace,
     YouTubeConnection,
     gen_id,
@@ -534,7 +535,24 @@ def create_generation_job(
 @router.get("/jobs")
 def list_jobs(ctx: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
     rows = db.query(GenerationJob).filter(GenerationJob.workspace_id == ctx.workspace.id).order_by(GenerationJob.created_at.desc()).limit(25).all()
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=2)
+    latest_worker = (
+        db.query(WorkerHeartbeat)
+        .filter(WorkerHeartbeat.role == "worker")
+        .order_by(WorkerHeartbeat.last_seen_at.desc())
+        .first()
+    )
+    last_seen = None
+    worker_online = False
+    if latest_worker and latest_worker.last_seen_at:
+        ls = latest_worker.last_seen_at
+        if ls.tzinfo is None:
+            ls = ls.replace(tzinfo=timezone.utc)
+        last_seen = ls.isoformat()
+        worker_online = ls >= cutoff
     return {
+        "worker_online": worker_online,
+        "worker_last_seen_at": last_seen,
         "jobs": [
             {
                 "id": j.id,
