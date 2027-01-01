@@ -1,0 +1,86 @@
+# Render Blueprint for ShortsPilot AI (Free tier, no credit card required)
+# Pair with Neon (PostgreSQL) + Vercel (React frontend in frontend/).
+# Note: Render free web tier has 512 MB RAM and ephemeral disk — keep heavy FFmpeg
+# video rendering on your Windows laptop Task Scheduler (or upgrade to a larger host later).
+
+services:
+  - type: web
+    name: shortspilot-api
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install --no-cache-dir -r requirements-saas.txt
+    startCommand: alembic upgrade head && uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
+      - key: APP_NAME
+        value: ShortsPilot AI
+      - key: APP_ENV
+        value: production
+      - key: TIMEZONE
+        value: Asia/Kolkata
+      - key: OPERATING_MODE
+        value: cloud
+      # Paste your Neon PostgreSQL connection string (postgresql://...?sslmode=require)
+      # backend.config automatically converts it to postgresql+psycopg:// for psycopg v3.
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: CREDENTIALS_ENCRYPTION_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: lax
+      # Set both to your live Vercel HTTPS URL (e.g. https://shortspilot-ai.vercel.app)
+      - key: PUBLIC_APP_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: PUBLIC_REGISTRATION_ENABLED
+        value: "false"
+      - key: INVITE_ONLY_MODE
+        value: "true"
+      - key: DEMO_MODE_ENABLED
+        value: "true"
+      - key: OWNER_CHANNEL_HANDLE
+        value: "@RedditEmo"
+      - key: ALLOW_PAID_API
+        value: "false"
+      - key: OFFLINE_TEMPLATE_ENABLED
+        value: "false"
+      - key: OLLAMA_ENABLED
+        value: "false"
+      - key: ALLOW_PROCEDURAL_FALLBACK
+        value: "false"
+      - key: FFMPEG_THREADS
+        value: "2"
+      - key: MAX_CONCURRENT_JOBS
+        value: "1"
+      - key: TTS_PROVIDER
+        value: gemini_tts
+      - key: TTS_GENERATION_MODE
+        value: full_script
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_TTS_MODEL
+        value: gemini-3.8-flash-lite-tts
+      - key: MAX_TTS_REQUESTS_PER_DAY
+        value: "10"
+      - key: MAX_TTS_REQUESTS_PER_VIDEO
+        value: "2"
+      - key: VISUAL_PROVIDER
+        value: wikimedia
+      - key: WIKIMEDIA_ENABLED
+        value: "true"
+      # Optional: Google Web Application OAuth client for browser YouTube connection
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_OAUTH_REDIRECT_URI
+        sync: false

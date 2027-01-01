@@ -23,7 +23,8 @@ def build_engine(database_url: str | None = None) -> Engine:
     if url.startswith("sqlite"):
         connect_args = {"check_same_thread": False, "timeout": 15}
     else:
-        engine_kwargs.update({"pool_size": 5, "max_overflow": 5, "pool_recycle": 1800})
+        # Sized conservatively for Neon serverless Postgres free tier & Render 512 MB RAM
+        engine_kwargs.update({"pool_size": 3, "max_overflow": 2, "pool_recycle": 300})
     eng = create_engine(url, connect_args=connect_args, **engine_kwargs)
 
     if url.startswith("sqlite"):

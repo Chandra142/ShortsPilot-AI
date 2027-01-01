@@ -392,3 +392,21 @@ def test_export_workspace_xlsx_sheets_and_formula_safety(saas_env):
     # Formula injection neutralized with leading apostrophe!
     assert wb["Videos"]["A2"].value.startswith("'")
     assert "AIza" not in str([[cell.value for cell in row] for row in wb["Workspace"].iter_rows()])
+
+
+def test_normalize_database_url_for_neon_and_render():
+    from backend.config import normalize_database_url
+
+    assert (
+        normalize_database_url("postgres://u:p@ep-abc.neon.tech/neondb?sslmode=require")
+        == "postgresql+psycopg://u:p@ep-abc.neon.tech/neondb?sslmode=require"
+    )
+    assert (
+        normalize_database_url("postgresql://u:p@ep-abc.neon.tech/neondb?sslmode=require")
+        == "postgresql+psycopg://u:p@ep-abc.neon.tech/neondb?sslmode=require"
+    )
+    assert (
+        normalize_database_url("postgresql+psycopg://u:p@host/db")
+        == "postgresql+psycopg://u:p@host/db"
+    )
+    assert normalize_database_url("sqlite:///data/test.db") == "sqlite:///data/test.db"

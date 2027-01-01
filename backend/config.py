@@ -38,6 +38,16 @@ def _csv_env(name: str, default: List[str]) -> List[str]:
     return [x.strip() for x in raw.split(",") if x.strip()]
 
 
+def normalize_database_url(url: str) -> str:
+    """Ensure Neon/Render postgres:// or postgresql:// URLs use installed psycopg v3 driver."""
+    raw = (url or "").strip()
+    if raw.startswith("postgres://"):
+        return "postgresql+psycopg://" + raw[len("postgres://"):]
+    if raw.startswith("postgresql://"):
+        return "postgresql+psycopg://" + raw[len("postgresql://"):]
+    return raw
+
+
 class BackendSettings:
     """Typed runtime settings loaded from environment variables."""
 
@@ -48,7 +58,7 @@ class BackendSettings:
 
         # Database: PostgreSQL in production; local SQLite fallback for tests/local dev
         default_db = f"sqlite:///{(BASE_DIR / 'data' / 'shortspilot_saas.db').as_posix()}"
-        self.database_url: str = os.getenv("DATABASE_URL", default_db)
+        self.database_url: str = normalize_database_url(os.getenv("DATABASE_URL", default_db))
         self.legacy_sqlite_path: Path = Path(
             os.getenv("DATABASE_PATH", str(BASE_DIR / "data" / "shortspilot.db"))
         )

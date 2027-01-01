@@ -102,6 +102,7 @@ Latest verified checks in this repository:
 
 ## Documentation
 
+- [Free No-Card Deployment (Neon + Render + Vercel)](docs/FREE_DEPLOY_GUIDE.md)
 - [Oracle Cloud Always Free Deployment](deploy/oracle/README.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security & Data Handling](docs/SECURITY.md)
