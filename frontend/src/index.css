@@ -1,0 +1,144 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 0 0% 6%;
+  --card: 0 0% 99%;
+  --card-foreground: 0 0% 6%;
+  --muted: 0 0% 95%;
+  --muted-foreground: 0 0% 38%;
+  --border: 0 0% 88%;
+  --primary: 214 95% 43%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 214 100% 95%;
+  --accent-foreground: 214 90% 35%;
+  --destructive: 0 72% 46%;
+  --destructive-foreground: 0 0% 100%;
+}
+
+.dark {
+  --background: 0 0% 6%;
+  --foreground: 0 0% 95%;
+  --card: 0 0% 10%;
+  --card-foreground: 0 0% 95%;
+  --muted: 0 0% 15%;
+  --muted-foreground: 0 0% 67%;
+  --border: 0 0% 20%;
+  --primary: 207 100% 62%;
+  --primary-foreground: 0 0% 6%;
+  --accent: 207 55% 18%;
+  --accent-foreground: 207 100% 80%;
+  --destructive: 0 72% 56%;
+  --destructive-foreground: 0 0% 100%;
+}
+
+body {
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+@keyframes studio-ken-burns {
+  0% {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.11) translate3d(-1.5%, -1.2%, 0);
+  }
+  100% {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes shorts-frame-zoom {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(0, -1.5%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes studio-orb-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(28px, -18px, 0) scale(1.08);
+    opacity: 0.65;
+  }
+}
+
+@keyframes studio-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(var(--reel-rot, 0deg));
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotate(var(--reel-rot, 0deg));
+  }
+}
+
+@keyframes studio-eq {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes shorts-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-studio-pan {
+  animation: studio-ken-burns 34s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-shorts-zoom {
+  animation: shorts-frame-zoom 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-studio-orb {
+  animation: studio-orb-drift 18s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-studio-float {
+  animation: studio-float 11s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-studio-eq {
+  animation: studio-eq 1.4s ease-in-out infinite;
+  transform-origin: bottom;
+  will-change: transform;
+}
+
+.animate-shorts-progress {
+  animation: shorts-progress 14s linear infinite;
+  transform-origin: left;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-studio-pan,
+  .animate-shorts-zoom,
+  .animate-studio-orb,
+  .animate-studio-float,
+  .animate-studio-eq,
+  .animate-shorts-progress {
+    animation: none !important;
+  }
+}

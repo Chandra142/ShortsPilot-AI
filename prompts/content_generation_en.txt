@@ -1,0 +1,23 @@
+Create one original, natural conversational English motivational YouTube Short package as JSON matching the enforced schema.
+
+Note: Keep the JSON field names identical to the schema (`script_hindi` holds the spoken English narration script, and `narration_hindi` holds each scene's English narration).
+
+Rules:
+- Write clear, natural, warm conversational English suitable for students and young adults.
+- Spoken `script_hindi` length: {min_words}-{max_words} words (target ~30-45 seconds spoken).
+- Include: compelling hook within 3 seconds, relatable situation, practical takeaway, memorable ending.
+- No fabricated quotations, fake celebrity attributions, copied speeches, or misleading promises.
+- Create 5-7 sequential scenes whose `narration_hindi` together match `script_hindi`.
+- `visual_keywords_english`: 2-4 concise concrete English search terms per scene (vertical photography friendly).
+- `caption_chunks`: short readable English phrases (2-5 words each), never breaking words.
+- `highlight_words`: 1-3 impactful English words per scene.
+- `youtube_metadata.title`: compelling non-clickbait English title <= 90 chars.
+- `hashtags`: 4-6 relevant tags starting with #.
+- `thumbnail_text`: 2-4 punchy English words.
+- Do NOT include timestamps or durations (computed locally from real audio).
+
+Category: {category}
+Target audience: {target_audience}
+Topic / angle: {topic}
+Avoid repeating these recent topics/hooks:
+{history_summary}

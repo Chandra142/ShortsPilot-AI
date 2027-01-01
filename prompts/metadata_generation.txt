@@ -1,0 +1,7 @@
+Generate accurate YouTube Shorts metadata as JSON matching the enforced schema for the Hindi script below.
+Rules: honest non-clickbait Hindi title <= 90 chars, concise Hindi description with natural CTA, 4-6 relevant hashtags, 5-8 search keywords, 2-4 word Devanagari thumbnail_text.
+
+Topic: {topic}
+Category: {category}
+Script:
+{script_hindi}

@@ -1,0 +1,1 @@
+"""ShortsPilot AI database package."""

@@ -1,0 +1,5 @@
+# ShortsPilot AI - Optional Dependencies
+# Install only when connecting a YouTube channel via official Data API v3 OAuth.
+google-api-python-client>=2.150.0
+google-auth-oauthlib>=1.2.1
+google-auth-httplib2>=0.2.0

@@ -1,0 +1,10 @@
+Evaluate this original Hindi motivational YouTube Short script as JSON matching the enforced schema.
+Score 1-10 for hook_strength, hindi_naturalness, originality, practical_value, ending_impact, and overall_score.
+Check for: fabricated quotes, copied speeches, misleading promises, unnatural translation tone, excessive length (>110 words) or too short (<50 words).
+Keep feedback concise and actionable in English.
+
+Topic: {topic}
+Script:
+{script_hindi}
+Recent topics to compare against:
+{history_summary}

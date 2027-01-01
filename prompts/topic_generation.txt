@@ -1,0 +1,6 @@
+Suggest {count} original, specific Hindi motivational YouTube Short topic ideas as JSON matching the enforced schema.
+Category: {category}
+Target audience: {target_audience}
+Rules: everyday relatable student/career angle, zero clichés, no fabricated quotes, distinct from recent topics below.
+Recent topics:
+{history_summary}

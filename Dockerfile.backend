@@ -1,0 +1,46 @@
+# ShortsPilot AI Backend / Worker / Scheduler (ARM64 + x86_64 compatible, CPU-only)
+FROM python:3.11-slim-bookworm AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    TZ=Asia/Kolkata
+
+# Install FFmpeg (with libx264 + libass) + Noto Devanagari Hindi fonts + minimal runtime tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    fonts-noto-core \
+    fonts-noto-ui-core \
+    fontconfig \
+    curl \
+    tzdata \
+    && fc-cache -fv \
+    && rm -rf /var/lib/apt/lists/*
+
+# Non-root runtime user
+RUN groupadd -g 10001 shortspilot && useradd -u 10001 -g shortspilot -m -s /bin/bash shortspilot
+
+WORKDIR /app
+
+COPY requirements-saas.txt requirements.txt ./
+RUN pip install --upgrade pip && pip install -r requirements-saas.txt
+
+COPY --chown=shortspilot:shortspilot backend ./backend
+COPY --chown=shortspilot:shortspilot core ./core
+COPY --chown=shortspilot:shortspilot providers ./providers
+COPY --chown=shortspilot:shortspilot workers ./workers
+COPY --chown=shortspilot:shortspilot migrations ./migrations
+COPY --chown=shortspilot:shortspilot database ./database
+COPY --chown=shortspilot:shortspilot prompts ./prompts
+COPY --chown=shortspilot:shortspilot assets ./assets
+COPY --chown=shortspilot:shortspilot alembic.ini config.py ./
+
+RUN mkdir -p /app/data /app/output /app/temp /app/cache /app/logs /app/backups \
+    && chown -R shortspilot:shortspilot /app
+
+USER shortspilot
+
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl -fsS http://127.0.0.1:8000/api/health || exit 1
+
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

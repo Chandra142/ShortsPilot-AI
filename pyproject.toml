@@ -1,0 +1,17 @@
+[project]
+name = "shortspilot-ai"
+version = "1.0.0"
+description = "Autonomous Hindi YouTube Shorts Creation Agent (Zero-Budget, CPU-Only, Gemini + Offline Pipeline)"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = { text = "MIT" }
+authors = [{ name = "Ram Chandra Gupta" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: runs real FFmpeg/TTS/video pipeline tests",
+    "live_api: requires real user-supplied API key (skipped by default)",
+]
