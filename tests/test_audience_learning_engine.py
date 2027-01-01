@@ -10,7 +10,6 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
 import pytest
-from streamlit.testing.v1 import AppTest
 
 from core.audience_analyzer import AudienceAnalyzer
 from core.category_optimizer import CategoryOptimizer
@@ -323,17 +322,6 @@ def test_content_strategy_zero_budget_and_honest_defaults(tmp_settings, tmp_db):
     assert len(hist) == 1
     decs = tmp_db.fetch_all("SELECT * FROM agent_decisions")
     assert len(decs) >= 1
-
-
-def test_minimal_dashboard_four_pages_and_audience_insights_on_home():
-    from pathlib import Path
-    app_path = Path(__file__).resolve().parent.parent / "app.py"
-    at = AppTest.from_file(app_path, default_timeout=25)
-    at.run()
-    assert not at.exception
-    # Home renders Audience insights expander cleanly without creating an extra primary nav page
-    exp_labels = [e.label for e in at.expander]
-    assert any("Audience insights" in lbl for lbl in exp_labels)
 
 
 def test_two_daily_publish_slots_1230_and_1900_ist():

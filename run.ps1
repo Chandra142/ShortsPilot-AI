@@ -1,4 +1,4 @@
-# ShortsPilot AI - Local Launch Script (starts Streamlit bound to 127.0.0.1)
+# ShortsPilot AI - Local Launch Script (FastAPI backend :8000 + React Studio :5173)
 param([switch]$NoBrowser)
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -10,34 +10,41 @@ if (-not (Test-Path $Python)) {
     exit 1
 }
 
-# Ensure DB exists
-& $Python -c "from config import load_settings; from database.db import Database; s = load_settings(); s.ensure_directories(); Database(s.database_path).close_thread_conn()"
+New-Item -ItemType Directory -Force -Path (Join-Path $ProjectRoot "logs") | Out-Null
 
-$Port = 8501
-$HostAddr = "127.0.0.1"
-$PidFile = Join-Path $ProjectRoot "logs\streamlit.pid"
-
-# Check if already listening
-$PortBusy = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
-if ($PortBusy) {
-    Write-Host "Port $Port is already in use. Dashboard may already be running at http://$HostAddr`:$Port" -ForegroundColor Yellow
-    if (-not $NoBrowser) { Start-Process "http://$HostAddr`:$Port" }
-    exit 0
+# Start FastAPI backend on 127.0.0.1:8000
+$ApiPidFile = Join-Path $ProjectRoot "logs\api.pid"
+if (-not (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue)) {
+    $ApiProc = Start-Process -FilePath $Python `
+        -ArgumentList "-m", "uvicorn", "backend.main:app", "--host", "127.0.0.1", "--port", "8000" `
+        -WorkingDirectory $ProjectRoot `
+        -RedirectStandardOutput (Join-Path $ProjectRoot "logs\api_stdout.log") `
+        -RedirectStandardError (Join-Path $ProjectRoot "logs\api_stderr.log") `
+        -PassThru
+    $ApiProc.Id | Set-Content -Path $ApiPidFile -Encoding ascii
+    Write-Host "FastAPI backend started (PID $($ApiProc.Id)) at http://127.0.0.1:8000" -ForegroundColor Green
+} else {
+    Write-Host "Port 8000 already listening; reusing running backend." -ForegroundColor Yellow
 }
 
-$OutLog = Join-Path $ProjectRoot "logs\streamlit_stdout.log"
-$ErrLog = Join-Path $ProjectRoot "logs\streamlit_stderr.log"
+# Start React Vite frontend on 127.0.0.1:5173
+$WebPidFile = Join-Path $ProjectRoot "logs\web.pid"
+$FrontendDir = Join-Path $ProjectRoot "frontend"
+if (-not (Get-NetTCPConnection -LocalPort 5173 -State Listen -ErrorAction SilentlyContinue)) {
+    $NpmCmd = if (Get-Command npm.cmd -ErrorAction SilentlyContinue) { "npm.cmd" } else { "npm" }
+    $WebProc = Start-Process -FilePath $NpmCmd `
+        -ArgumentList "run", "dev" `
+        -WorkingDirectory $FrontendDir `
+        -RedirectStandardOutput (Join-Path $ProjectRoot "logs\web_stdout.log") `
+        -RedirectStandardError (Join-Path $ProjectRoot "logs\web_stderr.log") `
+        -PassThru
+    $WebProc.Id | Set-Content -Path $WebPidFile -Encoding ascii
+    Write-Host "React Studio started (PID $($WebProc.Id)) at http://127.0.0.1:5173" -ForegroundColor Green
+} else {
+    Write-Host "Port 5173 already listening; reusing running frontend." -ForegroundColor Yellow
+}
 
-$Proc = Start-Process -FilePath $Python `
-    -ArgumentList "-m", "streamlit", "run", "app.py", "--server.address", $HostAddr, "--server.port", "$Port", "--server.headless", "true" `
-    -WorkingDirectory $ProjectRoot `
-    -RedirectStandardOutput $OutLog `
-    -RedirectStandardError $ErrLog `
-    -PassThru
-
-$Proc.Id | Set-Content -Path $PidFile -Encoding ascii
-Write-Host "ShortsPilot AI started (PID $($Proc.Id)) at http://$HostAddr`:$Port" -ForegroundColor Green
 Start-Sleep -Seconds 2
 if (-not $NoBrowser) {
-    Start-Process "http://$HostAddr`:$Port"
+    Start-Process "http://127.0.0.1:5173"
 }

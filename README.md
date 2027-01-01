@@ -23,8 +23,7 @@ An autonomous, cloud-first AI content studio for creating original **Hindi (`hi`
   - FFmpeg rendering (`720×1280`, `24 FPS`, H.264/AAC, `yuv420p`, max `2` threads) with 19-point FFprobe & sync quality verification.
   - Official YouTube Data API v3 (`youtube.upload`, `youtube.force-ssl`, `youtube.readonly`) and YouTube Analytics API v2 (`yt-analytics.readonly`) with server-side `publishAt` scheduling and upload idempotency.
   - Audience-learning feedback engine across 12 exploration categories, 4 learning phases, and Part 1–3 multi-episode series continuity.
-- **Deployment (`deploy/oracle/`, `docker-compose.yml`):** Nginx reverse proxy, React static container, FastAPI API, PostgreSQL 16, Worker, and Scheduler — ARM64-ready for Oracle Cloud Always Free (`VM.Standard.A1.Flex`, 2 OCPU, 12 GB RAM, 50 GB boot).
-- **Legacy Local Streamlit Studio (`app.py`, `dashboard/`):** Preserved locally for rollback and test safety; excluded from Docker production images via `.dockerignore`.
+- **Deployment (`render.yaml`, `frontend/vercel.json`, `deploy/oracle/`, `docker-compose.yml`):** Ready for free no-card hosting on **Neon + Render + Vercel**, or Docker/ARM64 deployment on Oracle Cloud Always Free.
 
 ## Architecture
 
@@ -94,8 +93,8 @@ npm run dev
 
 Latest verified checks in this repository:
 - Frontend (`npm run typecheck && npm run build`): passing (`0` errors, `2245` modules built).
-- Backend & pipeline pytest suite: `113/113` passing (`112` batch + `1` isolated rerun).
-- SaaS platform tests (`tests/test_saas_platform.py`): `13/13` passing.
+- Backend & pipeline pytest suite: `113 passed, 1 skipped` (optional eSpeak NG offline binary removed; cloud Gemini TTS is active).
+- SaaS platform tests (`tests/test_saas_platform.py`): `14/14` passing.
 - Docker Compose config (`docker compose config --quiet`): valid.
 
 *External items required for public cloud launch (not bundled in this repo):* Oracle Cloud VM & SSH key, domain & TLS certificate, Google Cloud **Web Application** OAuth client (for multi-user browser OAuth), live payment gateway keys (Razorpay/Stripe) if enabling paid checkout, and legal review of Privacy Policy / Terms of Use.

@@ -1,1 +1,0 @@
-"""ShortsPilot AI dashboard package."""
