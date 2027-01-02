@@ -145,7 +145,7 @@ def execute_claimed_job(db: Session, job: GenerationJob) -> None:
         res = pipeline.run(
             mode=job.mode,
             topic=job.topic_text,
-            category=None if job.category == "auto" else job.category,
+            category=job.category or "auto",
             series_id=params.get("series_id"),
             part_number=params.get("part_number"),
             total_parts=params.get("total_parts"),

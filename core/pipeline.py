@@ -184,7 +184,7 @@ class ShortsPipeline:
             job = self.jobs.create_job(
                 mode=mode,
                 topic_text=topic,
-                category=category,
+                category=category or "auto",
                 params={
                     "visual_source": effective_visual,
                     "tts_provider": effective_tts,
@@ -256,7 +256,9 @@ class ShortsPipeline:
                 else:
                     _notify("GENERATING_SCRIPT", 10.0, "Generating or validating Hindi script...")
                     if not topic:
-                        picked = self.topics.select_next_topic([category] if category else None)
+                        picked = self.topics.select_next_topic(
+                            [category] if category and category != "auto" else None
+                        )
                         topic = picked["title"]
                         category = picked["category"]
                         topic_id = picked["id"]
