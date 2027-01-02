@@ -87,6 +87,14 @@ KEYWORD_CATEGORY_FALLBACK: Dict[str, List[str]] = {
     "forest": ["Category:Forests"],
     "sky": ["Category:Clouds", "Category:Sunrise"],
     "laptop": ["Category:Laptops", "Category:Desks"],
+    "phone": ["Category:Smartphones", "Category:Mobile phones"],
+    "smartphone": ["Category:Smartphones", "Category:Mobile phones"],
+    "office": ["Category:Offices", "Category:Desks"],
+    "career": ["Category:Offices", "Category:Laptops"],
+    "work": ["Category:Desks", "Category:Laptops"],
+    "window": ["Category:Windows", "Category:Morning"],
+    "night": ["Category:Night", "Category:City lights at night"],
+    "room": ["Category:Desks", "Category:Books"],
 }
 
 
@@ -543,14 +551,16 @@ class WikimediaCommonsProvider:
         excluded = exclude_paths or set()
         recent_urls = self._recently_used_source_urls() if prefer_unused else set()
 
-        query_plan: List[str] = [k.strip() for k in keywords if k and k.strip()]
+        query_plan: List[str] = [k.strip() for k in keywords if k and k.strip()][:3]
         if use_fallback_queries:
-            for fb in FALLBACK_SEARCH_TERMS:
+            offset = len(excluded) % len(FALLBACK_SEARCH_TERMS) if FALLBACK_SEARCH_TERMS else 0
+            rotated_fb = FALLBACK_SEARCH_TERMS[offset:] + FALLBACK_SEARCH_TERMS[:offset]
+            for fb in rotated_fb:
                 if fb not in query_plan:
                     query_plan.append(fb)
 
-        # Try up to 4 queries max to stay respectful of conservative request rate!
-        for q in query_plan[:4]:
+        # Try scene keywords plus rotated verified fallback queries (respecting _pace rate limits!)
+        for q in query_plan[:7]:
             search_modes = (["video", "bitmap"] if prefer_video else ["bitmap"])
             for mtype in search_modes:
                 try:
