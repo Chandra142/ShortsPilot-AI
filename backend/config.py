@@ -130,6 +130,13 @@ class BackendSettings:
         self.auth_rate_limit_per_min: int = max(5, _int_env("AUTH_RATE_LIMIT_PER_MIN", 20))
         self.api_rate_limit_per_min: int = max(30, _int_env("API_RATE_LIMIT_PER_MIN", 180))
 
+        # Optional free cloud rendering worker via GitHub Actions workflow_dispatch
+        self.github_dispatch_token: str = os.getenv("GITHUB_DISPATCH_TOKEN", "").strip()
+        self.github_repo: str = os.getenv("GITHUB_REPO", "").strip()  # e.g. "Chandra142/ShortsPilot-AI"
+        self.github_worker_workflow: str = os.getenv("GITHUB_WORKER_WORKFLOW", "render-worker.yml").strip()
+        self.github_worker_ref: str = os.getenv("GITHUB_WORKER_REF", "main").strip()
+        self.cloud_worker_configured: bool = bool(self.github_dispatch_token and self.github_repo)
+
 
 @lru_cache(maxsize=1)
 def get_backend_settings() -> BackendSettings:

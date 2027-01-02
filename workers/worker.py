@@ -7,6 +7,7 @@ without exposing credentials or requiring Redis/Celery.
 
 from __future__ import annotations
 
+import argparse
 import logging
 import os
 import signal
@@ -128,6 +129,7 @@ def execute_claimed_job(db: Session, job: GenerationJob) -> None:
         return
 
     core_settings = build_workspace_core_settings(db, ws)
+    core_settings.database_path.parent.mkdir(parents=True, exist_ok=True)
     core_db = LegacyCoreDB(core_settings.database_path)
     params = job.params_json or {}
 
@@ -248,5 +250,45 @@ def run_worker_loop(poll_seconds: float = 4.0) -> None:
     log.info("Worker %s exited cleanly.", wid)
 
 
+def run_worker_once(max_jobs: int = 1) -> dict:
+    """Process pending uploads and up to max_jobs queued generation jobs, then exit (for GitHub Actions / cron)."""
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    s = get_backend_settings()
+    if not s.database_url.startswith("postgresql"):
+        init_schema()
+    wid = _worker_id()
+    summary = {"worker_id": wid, "processed": 0, "uploads_processed": 0}
+    db = SessionLocal()
+    try:
+        recover_stale_jobs(db)
+        update_heartbeat(db, wid, "running")
+        try:
+            up_res = process_pending_youtube_uploads(db, max_per_tick=4)
+            summary["uploads_processed"] = int(up_res.get("uploaded", 0)) + int(up_res.get("scheduled", 0))
+        except Exception as yt_exc:
+            log.warning("YouTube upload queue error: %s", redact_text(str(yt_exc))[:200])
+
+        for _ in range(max(1, max_jobs)):
+            job = claim_next_job(db, wid)
+            if not job:
+                break
+            log.info("Claimed job %s (workspace=%s)", job.id, job.workspace_id)
+            execute_claimed_job(db, job)
+            summary["processed"] += 1
+            update_heartbeat(db, wid, "healthy")
+        update_heartbeat(db, wid, "idle")
+    finally:
+        db.close()
+    log.info("Worker once finished: %s", summary)
+    return summary
+
+
 if __name__ == "__main__":
-    run_worker_loop()
+    parser = argparse.ArgumentParser(description="ShortsPilot AI persistent DB-backed worker")
+    parser.add_argument("--once", action="store_true", help="Claim queued jobs, update heartbeat, and exit")
+    parser.add_argument("--max-jobs", type=int, default=2, help="Maximum generation jobs to run in --once mode")
+    args = parser.parse_args()
+    if args.once:
+        run_worker_once(max_jobs=args.max_jobs)
+    else:
+        run_worker_loop()

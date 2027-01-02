@@ -20,10 +20,17 @@ export function CreatePage() {
   });
   const { data: jobsData } = useQuery({
     queryKey: ["jobs-status"],
-    queryFn: () => apiFetch<{ worker_online?: boolean; worker_last_seen_at?: string | null; jobs: any[] }>("/api/jobs"),
+    queryFn: () =>
+      apiFetch<{
+        worker_online?: boolean;
+        cloud_worker_configured?: boolean;
+        worker_last_seen_at?: string | null;
+        jobs: any[];
+      }>("/api/jobs"),
     refetchInterval: 15000,
   });
-  const workerOffline = jobsData !== undefined && jobsData.worker_online === false;
+  const cloudWorkerReady = Boolean(jobsData?.cloud_worker_configured);
+  const workerOffline = jobsData !== undefined && jobsData.worker_online === false && !cloudWorkerReady;
   const [topic, setTopic] = useState("");
   const [category, setCategory] = useState("auto");
   const [language, setLanguage] = useState("hi");
@@ -89,16 +96,22 @@ export function CreatePage() {
         </p>
       </div>
 
+      {cloudWorkerReady && (
+        <Card className="border-primary/30 bg-primary/10 px-4 py-3 text-xs leading-relaxed text-foreground">
+          <span className="font-semibold text-primary">Cloud render worker enabled</span> — New jobs automatically
+          dispatch to GitHub Actions (FFmpeg + Noto Devanagari fonts, no laptop needed).
+        </Card>
+      )}
+
       {workerOffline && (
         <Card className="border-amber-500/40 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-800 dark:text-amber-200">
           <div className="font-semibold">Rendering worker offline</div>
           <p className="mt-1">
-            No FFmpeg background worker has checked in recently. Videos created here will stay{" "}
-            <span className="font-medium">Queued</span> until a worker starts (on a free Render web deployment,
-            run <code className="rounded bg-background/60 px-1 py-0.5">python -m workers.worker</code> locally
-            with your Neon <code className="rounded bg-background/60 px-1 py-0.5">DATABASE_URL</code> and{" "}
-            <code className="rounded bg-background/60 px-1 py-0.5">CREDENTIALS_ENCRYPTION_KEY</code>, or use{" "}
-            <code className="rounded bg-background/60 px-1 py-0.5">.\run.ps1</code> locally).
+            No FFmpeg background worker has checked in recently. Enable the free GitHub Actions cloud worker
+            (set <code className="rounded bg-background/60 px-1 py-0.5">DATABASE_URL</code> &amp;{" "}
+            <code className="rounded bg-background/60 px-1 py-0.5">CREDENTIALS_ENCRYPTION_KEY</code> in GitHub
+            Secrets plus <code className="rounded bg-background/60 px-1 py-0.5">GITHUB_DISPATCH_TOKEN</code> on Render),
+            or run <code className="rounded bg-background/60 px-1 py-0.5">python -m workers.worker</code> locally.
           </p>
         </Card>
       )}

@@ -60,3 +60,20 @@ To connect YouTube channels from the cloud website (not required for Demo/UI sho
 1. Create a **Web application** OAuth client in Google Cloud Console.
 2. Add Authorized Redirect URI: `https://your-app.vercel.app/api/settings/youtube/callback`.
 3. Set `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, and `GOOGLE_OAUTH_REDIRECT_URI` on Render.
+
+---
+
+## Step 5 — Enable Free Cloud Video Rendering (GitHub Actions, No Card)
+
+Render's free web tier only has `512 MB RAM` (below the `550–624 MB` measured FFmpeg peak). Use [`.github/workflows/render-worker.yml`](../.github/workflows/render-worker.yml) to run `workers.worker --once` on GitHub's free Linux runner (`7–16 GB RAM`, FFmpeg + Noto Devanagari fonts, works even when your laptop is off):
+
+1. **(Recommended for privacy)** Switch `Chandra142/ShortsPilot-AI` to **Private** in GitHub → **Settings → General → Danger Zone** (private repos still get 2,000 free Actions minutes/month; rendered `.mp4` artifacts are only uploaded when the repo is private).
+2. In GitHub → **Settings → Secrets and variables → Actions → New repository secret**, add:
+   - `DATABASE_URL` → your Neon `postgresql://...` string
+   - `CREDENTIALS_ENCRYPTION_KEY` → the **exact same rotated value** saved on Render
+   - *(Optional for YouTube uploads)* `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`
+3. *(Optional — instant trigger when clicking Generate)* Create a GitHub **Fine-grained Personal Access Token** scoped **only** to `ShortsPilot-AI` with **Actions: Read and write**, then add these 2 variables on **Render → Environment**:
+   - `GITHUB_DISPATCH_TOKEN` = that token
+   - `GITHUB_REPO` = `Chandra142/ShortsPilot-AI`
+4. Without `GITHUB_DISPATCH_TOKEN`, the scheduled cron runs every ~15 minutes automatically (and you can click **Actions → ShortsPilot Cloud Render Worker → Run workflow** anytime).
+

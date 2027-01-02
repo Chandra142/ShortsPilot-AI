@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional
 from zoneinfo import ZoneInfo
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from sqlalchemy.orm import Session
@@ -529,13 +530,43 @@ def create_generation_job(
     db.add(job)
     db.add(AuditLog(workspace_id=ws.id, actor_user_id=ctx.user.id, action="job.queued", resource=job.id))
     db.commit()
-    return {"job_id": job.id, "status": job.status, "stage": job.friendly_stage}
+    dispatched = _trigger_github_worker()
+    return {
+        "job_id": job.id,
+        "status": job.status,
+        "stage": job.friendly_stage,
+        "cloud_worker_dispatched": dispatched,
+    }
+
+
+def _trigger_github_worker() -> bool:
+    """Optionally trigger GitHub Actions render-worker.yml immediately when configured on Render."""
+    s = get_backend_settings()
+    if not s.cloud_worker_configured:
+        return False
+    url = f"https://api.github.com/repos/{s.github_repo}/actions/workflows/{s.github_worker_workflow}/dispatches"
+    try:
+        resp = httpx.post(
+            url,
+            headers={
+                "Authorization": f"Bearer {s.github_dispatch_token}",
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+            json={"ref": s.github_worker_ref},
+            timeout=6.0,
+        )
+        return resp.status_code in {200, 201, 204}
+    except Exception:
+        return False
 
 
 @router.get("/jobs")
 def list_jobs(ctx: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
+    s = get_backend_settings()
     rows = db.query(GenerationJob).filter(GenerationJob.workspace_id == ctx.workspace.id).order_by(GenerationJob.created_at.desc()).limit(25).all()
-    cutoff = datetime.now(timezone.utc) - timedelta(minutes=2)
+    window_minutes = 20 if s.cloud_worker_configured else 2
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=window_minutes)
     latest_worker = (
         db.query(WorkerHeartbeat)
         .filter(WorkerHeartbeat.role == "worker")
@@ -552,6 +583,7 @@ def list_jobs(ctx: AuthContext = Depends(get_auth_context), db: Session = Depend
         worker_online = ls >= cutoff
     return {
         "worker_online": worker_online,
+        "cloud_worker_configured": s.cloud_worker_configured,
         "worker_last_seen_at": last_seen,
         "jobs": [
             {

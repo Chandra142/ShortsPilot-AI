@@ -410,3 +410,30 @@ def test_normalize_database_url_for_neon_and_render():
         == "postgresql+psycopg://u:p@host/db"
     )
     assert normalize_database_url("sqlite:///data/test.db") == "sqlite:///data/test.db"
+
+
+def test_worker_once_and_github_dispatch_helper(saas_env, monkeypatch):
+    from unittest.mock import MagicMock, patch
+    from backend.config import get_backend_settings
+    from backend.api.workspace_routes import _trigger_github_worker
+    from workers import worker as worker_mod
+
+    monkeypatch.setenv("GITHUB_DISPATCH_TOKEN", "ghp_fake_test_token")
+    monkeypatch.setenv("GITHUB_REPO", "Chandra142/ShortsPilot-AI")
+    get_backend_settings.cache_clear()
+    try:
+        fake_resp = MagicMock(status_code=204)
+        with patch("backend.api.workspace_routes.httpx.post", return_value=fake_resp) as m_post:
+            assert _trigger_github_worker() is True
+            assert "actions/workflows/render-worker.yml/dispatches" in m_post.call_args.args[0]
+    finally:
+        monkeypatch.delenv("GITHUB_DISPATCH_TOKEN", raising=False)
+        monkeypatch.delenv("GITHUB_REPO", raising=False)
+        get_backend_settings.cache_clear()
+
+    # Worker --once mode updates heartbeat and returns clean summary with zero jobs queued
+    monkeypatch.setattr(worker_mod, "SessionLocal", saas_env["Session"])
+    with patch("workers.worker.process_pending_youtube_uploads", return_value={"uploaded": 0, "scheduled": 0, "failed": 0}):
+        summary = worker_mod.run_worker_once(max_jobs=1)
+    assert summary["processed"] == 0
+    assert summary["uploads_processed"] == 0
