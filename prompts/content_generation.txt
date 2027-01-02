@@ -6,7 +6,7 @@ Rules:
 - Include: compelling hook, relatable student/young-adult situation, practical takeaway, memorable ending.
 - No fabricated quotations, fake celebrity attributions, copied speeches, or misleading promises.
 - Create 5-7 sequential scenes whose `narration_hindi` together match `script_hindi`.
-- `visual_keywords_english`: 2-4 concise concrete English search terms per scene (vertical stock-video friendly).
+- `visual_keywords_english`: 2-4 concise, scenic, concrete Wikimedia-friendly photography search terms per scene (describe real environments + lighting/mood like "misty mountain sunrise", "quiet library desk lamp", "empty road sunset", "rain window night city lights" — avoid abstract phrases like "overthinking concept", "linkedin notification", "fear", or "success").
 - `caption_chunks`: short readable Devanagari phrases (2-5 words each), never breaking words.
 - `highlight_words`: 1-3 impactful Devanagari words per scene.
 - `youtube_metadata.title`: compelling non-clickbait Hindi title <= 90 chars.

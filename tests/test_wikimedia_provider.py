@@ -185,3 +185,39 @@ def test_wikimedia_rejects_military_antique_and_irrelevant_hits(tmp_path):
     wm = WikimediaCommonsProvider(tmp_path, session=fake_session, sleep_fn=lambda _: None)
     hits = wm.search_media("notebook desk", media_type="bitmap")
     assert [h["title"] for h in hits] == ["Open_notebook_on_desk.jpg"]
+
+
+def test_wikimedia_blocks_firefighter_flower_military_and_desc_only_matches(tmp_path):
+    fake_session = MagicMock()
+    fake_session.headers = {}
+    search_resp = MagicMock(status_code=200)
+    search_resp.json.return_value = {
+        "query": {
+            "pages": {
+                "21": {
+                    "pageid": 21,
+                    "title": "File:Lilac Flowers of Doom!.jpg",
+                    "imageinfo": [{"mime": "image/jpeg", "width": 1080, "height": 1600, "url": "https://upload.wikimedia.org/lilac.jpg", "extmetadata": {"LicenseShortName": {"value": "CC BY 2.0"}, "ImageDescription": {"value": "exam fear stress"}}}],
+                },
+                "22": {
+                    "pageid": 22,
+                    "title": "File:Fire department teaches children not to fear firefighters.jpg",
+                    "imageinfo": [{"mime": "image/jpeg", "width": 1080, "height": 1600, "url": "https://upload.wikimedia.org/fire.jpg", "extmetadata": {"LicenseShortName": {"value": "Public domain"}}}],
+                },
+                "23": {
+                    "pageid": 23,
+                    "title": "File:Gear Up for Success at LA AFB.jpg",
+                    "imageinfo": [{"mime": "image/jpeg", "width": 1080, "height": 1600, "url": "https://upload.wikimedia.org/afb.jpg", "extmetadata": {"LicenseShortName": {"value": "Public domain"}}}],
+                },
+                "24": {
+                    "pageid": 24,
+                    "title": "File:Misty_mountain_sunrise_dawn.jpg",
+                    "imageinfo": [{"mime": "image/jpeg", "width": 1080, "height": 1600, "thumburl": "https://upload.wikimedia.org/mtn.jpg", "thumbwidth": 1080, "thumbheight": 1600, "descriptionurl": "https://commons.wikimedia.org/wiki/File:Misty_mountain_sunrise_dawn.jpg", "extmetadata": {"LicenseShortName": {"value": "CC0"}, "Artist": {"value": "Nature Photog"}}}],
+                },
+            }
+        }
+    }
+    fake_session.get.return_value = search_resp
+    wm = WikimediaCommonsProvider(tmp_path, session=fake_session, sleep_fn=lambda _: None)
+    hits = wm.search_media("misty mountain sunrise", media_type="bitmap")
+    assert [h["title"] for h in hits] == ["Misty_mountain_sunrise_dawn.jpg"]

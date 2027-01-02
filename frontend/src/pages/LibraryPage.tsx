@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar, Check, ChevronDown, Download, Eye, Trash2, Upload } from "lucide-react";
+import { Calendar, Check, ChevronDown, Download, ExternalLink, Eye, Trash2, Upload } from "lucide-react";
 import { Badge, Button, Card, Input, Textarea } from "@/components/ui/primitives";
 import { apiFetch } from "@/lib/api";
 import { formatDuration, formatStatusLabel } from "@/lib/utils";
@@ -95,11 +95,21 @@ export function LibraryPage() {
                   <p className="text-xs text-muted-foreground">
                     {v.category_label} • {formatDuration(v.duration_seconds)} • {v.views !== null && v.views !== undefined ? `${v.views.toLocaleString()} views` : v.privacy_status === "private" ? "Private" : "—"} • {String(v.created_at).slice(0, 10)}
                     {v.part_number ? ` • Part ${v.part_number}/${v.total_parts}` : ""}
+                    {v.youtube_url && !v.has_video_file ? " • YouTube link only" : ""}
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <Button size="sm" variant="outline" onClick={() => setPreviewVideo(v)} disabled={!v.has_video_file}>
-                      <Eye className="h-3.5 w-3.5" /> Preview
-                    </Button>
+                    {v.youtube_url && (
+                      <a href={v.youtube_url} target="_blank" rel="noreferrer">
+                        <Button size="sm" variant={v.has_video_file ? "outline" : "default"}>
+                          <ExternalLink className="h-3.5 w-3.5" /> Watch on YouTube
+                        </Button>
+                      </a>
+                    )}
+                    {v.has_video_file && (
+                      <Button size="sm" variant="outline" onClick={() => setPreviewVideo(v)}>
+                        <Eye className="h-3.5 w-3.5" /> Preview
+                      </Button>
+                    )}
                     {v.has_video_file && (
                       <a href={`/api/videos/${v.id}/media/video`} download>
                         <Button size="sm" variant="outline"><Download className="h-3.5 w-3.5" /> Download</Button>

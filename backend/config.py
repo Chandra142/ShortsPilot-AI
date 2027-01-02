@@ -99,6 +99,7 @@ class BackendSettings:
 
         # Zero-budget & rendering safeguards
         self.allow_paid_api: bool = _bool_env("ALLOW_PAID_API", False)
+        self.delete_local_after_publish: bool = _bool_env("DELETE_LOCAL_AFTER_PUBLISH", True)
         self.global_render_concurrency: int = max(1, min(2, _int_env("MAX_CONCURRENT_JOBS", 1)))
         self.ffmpeg_threads: int = max(1, min(4, _int_env("FFMPEG_THREADS", 2)))
         self.default_timezone: str = os.getenv("TIMEZONE", "Asia/Kolkata")

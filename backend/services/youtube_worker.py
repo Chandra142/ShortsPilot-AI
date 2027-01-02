@@ -8,12 +8,14 @@ and honest NULL handling for unavailable YouTube Analytics API v2 metrics.
 from __future__ import annotations
 
 import logging
+import shutil
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional
 
 from sqlalchemy.orm import Session
 
+from backend.config import get_backend_settings
 from backend.models import (
     AgentDecision,
     AuditLog,
@@ -103,6 +105,38 @@ def _opt_float(val: Any) -> Optional[float]:
         return float(val)
     except (TypeError, ValueError):
         return None
+
+
+def cleanup_published_video_files(video: Video, youtube_video_id: str, media_root: Optional[Path] = None) -> bool:
+    """Safely remove heavy local video/audio files ONLY after YouTube confirms PUBLIC publication.
+
+    Preserves all DB metadata, scripts, YouTube video ID/link, analytics snapshots, and learning history.
+    """
+    if video.status != "PUBLISHED" or not (youtube_video_id or "").strip():
+        return False
+    root = (media_root or get_backend_settings().media_root).resolve()
+    removed = False
+    if video.output_dir:
+        out_dir = Path(video.output_dir).resolve()
+        try:
+            out_dir.relative_to(root)
+            if out_dir != root and out_dir.exists() and out_dir.is_dir():
+                shutil.rmtree(out_dir, ignore_errors=False)
+                removed = True
+        except ValueError:
+            log.warning("Refusing to delete output_dir outside media_root for %s", video.id)
+        except Exception as exc:
+            log.warning("Could not delete published output_dir for %s: %s", video.id, redact_text(str(exc))[:160])
+
+    # Clear dangling file pointers so UI cleanly switches to YouTube-link-only mode
+    if not video.video_path or not Path(video.video_path).exists():
+        video.video_path = ""
+        video.file_size_bytes = 0
+    if not video.narration_path or not Path(video.narration_path).exists():
+        video.narration_path = ""
+    if not video.cover_path or not Path(video.cover_path).exists():
+        video.cover_path = ""
+    return removed
 
 
 def process_pending_youtube_uploads(
@@ -328,6 +362,13 @@ def sync_workspace_analytics(
             vid.published_at_utc = pub_dt
             upl.status = "PUBLISHED"
             upl.visibility = "public"
+            if get_backend_settings().delete_local_after_publish and cleanup_published_video_files(vid, yt_id):
+                db.add(AuditLog(
+                    workspace_id=workspace.id,
+                    action="video.local_files_cleaned",
+                    resource=vid.id,
+                    detail=f"Removed local media after YouTube confirmed public ({yt_id})",
+                ))
 
         an_vals: Dict[str, Any] = {}
         source_api = "data_api_v3"

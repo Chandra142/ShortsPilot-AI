@@ -437,3 +437,41 @@ def test_worker_once_and_github_dispatch_helper(saas_env, monkeypatch):
         summary = worker_mod.run_worker_once(max_jobs=1)
     assert summary["processed"] == 0
     assert summary["uploads_processed"] == 0
+
+
+def test_cleanup_published_video_files_safety_guards(saas_env, tmp_path):
+    from backend.services.youtube_worker import cleanup_published_video_files
+
+    media_root = tmp_path / "output"
+    vid_dir = media_root / "ws_owner_t" / "vid_pub_1"
+    vid_dir.mkdir(parents=True)
+    mp4 = vid_dir / "final_video.mp4"
+    mp4.write_bytes(b"fake mp4")
+
+    db = saas_env["Session"]()
+    try:
+        v = db.query(Video).filter(Video.id == "vid_owner_1").first()
+        v.output_dir = str(vid_dir)
+        v.video_path = str(mp4)
+        v.file_size_bytes = 8
+
+        # Must REFUSE deletion when not PUBLISHED yet
+        v.status = "SCHEDULED"
+        assert cleanup_published_video_files(v, "YT_123", media_root=media_root) is False
+        assert mp4.exists()
+
+        # Must DELETE safely once PUBLISHED with YouTube ID inside media_root
+        v.status = "PUBLISHED"
+        assert cleanup_published_video_files(v, "YT_123", media_root=media_root) is True
+        assert not vid_dir.exists()
+        assert v.video_path == "" and v.file_size_bytes == 0
+
+        # Must REFUSE path traversal outside media_root
+        outside = tmp_path / "outside_dir"
+        outside.mkdir()
+        (outside / "keep.txt").write_text("safe")
+        v.output_dir = str(outside)
+        assert cleanup_published_video_files(v, "YT_123", media_root=media_root) is False
+        assert (outside / "keep.txt").exists()
+    finally:
+        db.close()

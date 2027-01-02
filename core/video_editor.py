@@ -68,33 +68,37 @@ class VideoEditor:
         mode = (scene_number - 1) % 4
         if mode == 0:
             # Smooth center push-in
-            z_expr = "min(zoom+0.0011,1.12)"
+            z_expr = "min(zoom+0.0014,1.16)"
             x_expr = "iw/2-(iw/zoom/2)"
             y_expr = "ih/2-(ih/zoom/2)"
         elif mode == 1:
             # Smooth pull-out reveal
-            z_expr = "if(eq(on,1),1.12,max(1.0,zoom-0.0011))"
+            z_expr = "if(eq(on,1),1.15,max(1.0,zoom-0.0013))"
             x_expr = "iw/2-(iw/zoom/2)"
             y_expr = "ih/2-(ih/zoom/2)"
         elif mode == 2:
             # Slow horizontal pan left -> right at slight zoom
-            z_expr = "1.10"
+            z_expr = "1.14"
             x_expr = f"(iw-iw/zoom)*(on/{total_frames})"
             y_expr = "ih/2-(ih/zoom/2)"
         else:
             # Slow horizontal pan right -> left with slight upward drift
-            z_expr = "1.10"
+            z_expr = "1.14"
             x_expr = f"(iw-iw/zoom)*(1-on/{total_frames})"
             y_expr = f"(ih-ih/zoom)*(0.6-0.25*(on/{total_frames}))"
 
-        fade_out_st = max(0.0, dur - 0.28)
-        # Convert full-range JPEG input (yuvj420p) cleanly to standard broadcast TV-range yuv420p!
+        fade_out_st = max(0.0, dur - 0.24)
+        # Convert JPEG input to broadcast TV-range yuv420p with cinematic grade, vignette & caption scrim!
         vf = (
             f"scale={w}:{h}:force_original_aspect_ratio=increase:out_range=tv,"
             f"crop={w}:{h},"
             f"zoompan=z='{z_expr}':x='{x_expr}':y='{y_expr}':d={total_frames}:s={w}x{h}:fps={rate},"
-            f"eq=contrast=1.05:saturation=1.08:brightness=-0.03,"
-            f"fade=t=in:st=0:d=0.28,fade=t=out:st={fade_out_st:.2f}:d=0.28,"
+            f"eq=contrast=1.10:saturation=1.16:brightness=-0.05,"
+            f"colorbalance=rs=0.03:gs=0.01:bs=-0.02:rh=0.04:gh=0.02:bh=-0.03,"
+            f"vignette=PI/4.2,"
+            f"drawbox=x=0:y=ih*0.58:w=iw:h=ih*0.14:color=black@0.18:t=fill,"
+            f"drawbox=x=0:y=ih*0.72:w=iw:h=ih*0.28:color=black@0.42:t=fill,"
+            f"fade=t=in:st=0:d=0.22,fade=t=out:st={fade_out_st:.2f}:d=0.24,"
             f"scale=in_range=auto:out_range=tv,format=yuv420p"
         )
         cmd = [
@@ -155,6 +159,10 @@ class VideoEditor:
             f"scale={w}:{h}:force_original_aspect_ratio=increase,"
             f"crop={w}:{h},"
             f"fps={rate},"
+            f"eq=contrast=1.08:saturation=1.14:brightness=-0.04,"
+            f"vignette=PI/4.4,"
+            f"drawbox=x=0:y=ih*0.58:w=iw:h=ih*0.14:color=black@0.18:t=fill,"
+            f"drawbox=x=0:y=ih*0.72:w=iw:h=ih*0.28:color=black@0.40:t=fill,"
             f"fade=t=in:st=0:d=0.20,fade=t=out:st={fade_out_st:.2f}:d=0.20,"
             f"format=yuv420p"
         )

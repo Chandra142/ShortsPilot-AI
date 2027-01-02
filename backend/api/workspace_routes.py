@@ -117,6 +117,7 @@ def _serialize_video(db: Session, v: Video) -> dict:
         "likes": snap.likes if (snap and snap.privacy_status == "public") else None,
         "privacy_status": snap.privacy_status if snap else None,
         "youtube_video_id": upl.youtube_video_id if upl else None,
+        "youtube_url": f"https://www.youtube.com/shorts/{upl.youtube_video_id}" if (upl and upl.youtube_video_id) else None,
         "scheduled_publish_at_utc": upl.scheduled_publish_at_utc.isoformat() if (upl and upl.scheduled_publish_at_utc) else None,
         "has_video_file": bool(v.video_path and Path(v.video_path).exists()),
         "has_cover_file": bool(v.cover_path and Path(v.cover_path).exists()),

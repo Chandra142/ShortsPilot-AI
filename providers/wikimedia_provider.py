@@ -38,6 +38,12 @@ _EXCLUDE_TITLE_PATTERNS = re.compile(
     r"plaque|grave|cemetery|memorial|receipt|invoice|caricature|rover|perseverance|contest|"
     r"walters|louvre|metropolitan[_\s]museum|oil[_\s]on|fresco|altarpiece|saint[_\s]|"
     r"antigen|covid|sars|stethoscope|sea[_\s]chest|naval[_\s]history|barocci|studies[_\s]of|"
+    r"fire[_\s]department|firefighter|air[_\s]force|space[_\s]force|usaf|afb|defense|police|"
+    r"parliament|senate|congress|protest|election|diplomat|minister|president|senator|"
+    r"flower|lilac|tulip|rose|daisy|plant|beetle|insect|butterfly|spider|moth|fungus|"
+    r"concert|guitar|band|mandolin|resoc|orchestra|opera|choir|festival|parade|award[_\s]ceremony|"
+    r"stadium|cricket|football|soccer|baseball|tennis|hockey|basketball|"
+    r"brown[_\s]fox|handwriting[_\s]sample|penmanship|flyer|brochure|ticket|"
     r"1[4-8]\d{2}|19[0-6]\d)\b",
     re.IGNORECASE,
 )
@@ -48,21 +54,24 @@ _QUERY_STOPWORDS = {
     "person", "young", "adult", "man", "woman", "people", "looking", "holding", "staring",
     "opening", "starting", "resisting", "hard", "good", "bad", "very", "face", "session",
     "energy", "positive", "confident", "determined", "successful", "bored", "messy",
+    "fear", "doom", "success", "stress", "stressed", "nervous", "advice", "mind", "concept",
+    "life", "time", "friendly", "encouraging", "smiling", "thinking", "feeling", "moment",
 }
 
 # Allowed image/video MIME types (FFmpeg 9.0.1 full build decodes WebM/OGV/MP4/JPEG/PNG).
 ALLOWED_IMAGE_MIMES = {"image/jpeg", "image/png"}
 ALLOWED_VIDEO_MIMES = {"video/webm", "video/mp4", "video/ogg"}
 
-# Generic safe motivational fallback search terms used when scene-specific queries yield no clean match.
+# Cinematic, moody motivational fallback search terms used when scene-specific queries yield no clean match.
 FALLBACK_SEARCH_TERMS = [
-    "sunrise sky clouds",
-    "open book desk",
-    "mountain peak morning",
-    "notebook pen writing",
-    "library books shelf",
-    "road horizon sunrise",
-    "calm forest morning light",
+    "misty mountain sunrise",
+    "empty road horizon sunset",
+    "calm ocean dawn sky",
+    "forest morning sunbeams",
+    "quiet library warm light",
+    "rain window night city lights",
+    "starry night sky mountains",
+    "golden hour sunrise clouds",
 ]
 
 
@@ -433,12 +442,11 @@ class WikimediaCommonsProvider:
             rel_score = _is_relevant_title(title, clean_q)
             if rel_score < 0:
                 continue
-            # Require actual keyword overlap on free-text search (avoid random historical/military hits).
+            # Require strict title match on free-text search (never match weak words buried in Flickr descriptions).
             if not used_category_fallback and rel_score == 0.0:
-                desc_score = _is_relevant_title(desc_text[:180], clean_q)
-                if desc_score <= 0.0:
+                if _is_relevant_title(desc_text[:180], clean_q) < 0:
                     continue
-                rel_score = desc_score * 0.6
+                continue
 
             dl_url = str(ii.get("thumburl") or ii.get("url") or "") if is_image else str(ii.get("url") or "")
             if not dl_url or not dl_url.startswith("https://"):
